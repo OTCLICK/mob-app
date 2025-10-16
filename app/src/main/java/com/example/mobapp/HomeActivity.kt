@@ -12,6 +12,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
+import com.example.mobapp.databinding.ItemCharacterBinding
 import com.google.gson.Gson
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
@@ -46,30 +47,27 @@ interface RickAndMortyApi {
 class CharacterAdapter(private val characters: List<Character>) :
     RecyclerView.Adapter<CharacterAdapter.ViewHolder>() {
 
-    class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
-        val name: TextView = view.findViewById(R.id.tv_character_name)
-        val status: TextView = view.findViewById(R.id.tv_character_status)
-        val location: TextView = view.findViewById(R.id.tv_character_location)
-        val image: ImageView = view.findViewById(R.id.iv_character_image)
+    class ViewHolder(val binding: ItemCharacterBinding) : RecyclerView.ViewHolder(binding.root) {
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
-        val view = LayoutInflater.from(parent.context)
-            .inflate(R.layout.item_character, parent, false)
-        return ViewHolder(view)
+        val binding = ItemCharacterBinding.inflate(LayoutInflater.from(parent.context), parent, false)
+        return ViewHolder(binding)
     }
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         val character = characters[position]
-        holder.name.text = character.name
-        holder.status.text = "Status: ${character.status} - Species: ${character.species}"
-        holder.location.text = "Location: ${character.location.name}"
+        with(holder.binding) {
+            tvCharacterName.text = character.name
+            tvCharacterStatus.text = "Status: ${character.status} - Species: ${character.species}"
+            tvCharacterLocation.text = "Location: ${character.location.name}"
 
-        Glide.with(holder.image.context)
-            .load(character.image)
-            .placeholder(R.drawable.ic_person)
-            .error(R.drawable.ic_person)
-            .into(holder.image)
+            Glide.with(ivCharacterImage.context)
+                .load(character.image)
+                .placeholder(R.drawable.ic_person)
+                .error(R.drawable.ic_person)
+                .into(ivCharacterImage)
+        }
     }
 
     override fun getItemCount() = characters.size
