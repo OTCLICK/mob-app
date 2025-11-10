@@ -10,28 +10,26 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
-import com.example.mobapp.Character
+import androidx.recyclerview.widget.RecyclerView
 import com.example.mobapp.CharacterAdapter
 import com.example.mobapp.R
 import com.example.mobapp.databinding.FragmentHomeBinding
-import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFactory
+import com.example.mobapp.models.Character
+import com.example.mobapp.network.RetrofitClient
 import kotlinx.coroutines.launch
-import kotlinx.serialization.json.Json
-import okhttp3.MediaType.Companion.toMediaType
-import retrofit2.Response
-import retrofit2.Retrofit
-import retrofit2.http.GET
-import retrofit2.http.Path
-
-interface RickAndMortyApi {
-    @GET("character/{id}")
-    suspend fun getCharacter(@Path("id") id: Int): Response<Character>
-}
+import java.net.UnknownHostException
 
 class HomeFragment : Fragment() {
 
     private var _binding: FragmentHomeBinding? = null
     private val binding get() = _binding!!
+
+    private lateinit var characterAdapter: CharacterAdapter
+    private val allCharacters = mutableListOf<Character>()
+
+    private var currentPage = 1
+    private var isLoading = false
+    private var isLastPage = false
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -44,58 +42,79 @@ class HomeFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        binding.recyclerViewCharacters.layoutManager = LinearLayoutManager(requireContext())
-        loadCharacters()
 
-        val navController = findNavController()
+        setupRecyclerView()
+        loadNextPage()
+
+        setupBackPressHandler()
+        setupScrollListener()
+    }
+
+    private fun setupRecyclerView() {
+        binding.recyclerViewCharacters.layoutManager = LinearLayoutManager(requireContext())
+        characterAdapter = CharacterAdapter()
+        binding.recyclerViewCharacters.adapter = characterAdapter
+    }
+
+    private fun setupBackPressHandler() {
         requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                navController.popBackStack(R.id.onboardFragment, false)
+                findNavController().popBackStack(R.id.onboardFragment, false)
             }
         })
     }
 
-    private fun loadCharacters() {
-        binding.progressBar.visibility = View.VISIBLE
+    private fun setupScrollListener() {
+        binding.recyclerViewCharacters.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                super.onScrolled(recyclerView, dx, dy)
+
+                val layoutManager = recyclerView.layoutManager as LinearLayoutManager
+                val visibleItemCount = layoutManager.childCount
+                val totalItemCount = layoutManager.itemCount
+                val firstVisibleItemPosition = layoutManager.findFirstVisibleItemPosition()
+
+                if (!isLoading && !isLastPage) {
+                    if (visibleItemCount + firstVisibleItemPosition >= totalItemCount - 3) {
+                        loadNextPage()
+                    }
+                }
+            }
+        })
+    }
+
+    private fun loadNextPage() {
+        if (isLoading) return
+
+        isLoading = true
+        binding.progressBar.visibility = if (allCharacters.isEmpty()) View.VISIBLE else View.GONE
         binding.tvError.visibility = View.GONE
-
-        val json = Json { ignoreUnknownKeys = true }
-
-        val retrofit = Retrofit.Builder()
-            .baseUrl("https://rickandmortyapi.com/api/")
-            .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
-            .build()
-
-        val api = retrofit.create(RickAndMortyApi::class.java)
 
         lifecycleScope.launch {
             try {
-                val characters = mutableListOf<Character>()
-                val range = 201..250
-
-                for (id in range) {
-                    try {
-                        val response = api.getCharacter(id)
-                        if (response.isSuccessful && response.body() != null) {
-                            characters.add(response.body()!!)
-                        }
-                    } catch (e: Exception) {
-                        Log.w("HomeFragment", "Пропущен ID $id: ${e.message}")
+                val response = RetrofitClient.api.getCharacters(currentPage)
+                if (response.isSuccessful && response.body() != null) {
+                    val newCharacters = response.body()!!.results
+                    if (newCharacters.isEmpty()) {
+                        isLastPage = true
+                    } else {
+                        allCharacters.addAll(newCharacters)
+                        characterAdapter.updateCharacters(ArrayList(allCharacters))
+                        currentPage++
                     }
-                }
-
-                if (characters.isEmpty()) {
-                    showError("Ни один персонаж не загружен")
                 } else {
-                    binding.recyclerViewCharacters.adapter = CharacterAdapter(characters)
+                    showError("Ошибка сервера: ${response.code()}")
+                }
+            } catch (e: UnknownHostException) {
+                showError("Нет подключения к интернету")
+            } catch (e: Exception) {
+                Log.e("HomeFragment", "Ошибка загрузки", e)
+                showError("Ошибка загрузки данных")
+            } finally {
+                isLoading = false
+                if (allCharacters.isNotEmpty()) {
                     binding.progressBar.visibility = View.GONE
                 }
-
-            } catch (e: java.net.UnknownHostException) {
-                showError("Нема подключения к тырнету")
-            } catch (e: Exception) {
-                Log.e("HomeFragment", "Ошибка", e)
-                showError("Ошибка загрузки")
             }
         }
     }
@@ -109,5 +128,6 @@ class HomeFragment : Fragment() {
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null
+        binding.recyclerViewCharacters.clearOnScrollListeners()
     }
 }

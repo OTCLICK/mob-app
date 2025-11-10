@@ -8,7 +8,7 @@ import androidx.core.util.PatternsCompat
 import androidx.fragment.app.Fragment
 import androidx.navigation.fragment.findNavController
 import com.example.mobapp.R
-import com.example.mobapp.User
+import com.example.mobapp.models.User
 import com.example.mobapp.databinding.FragmentSignUpBinding
 
 class SignUpFragment : Fragment() {

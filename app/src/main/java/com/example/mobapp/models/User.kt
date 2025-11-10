@@ -1,4 +1,4 @@
-package com.example.mobapp
+package com.example.mobapp.models
 
 import java.io.Serializable
 

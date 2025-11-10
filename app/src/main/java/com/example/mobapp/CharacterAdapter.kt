@@ -7,32 +7,16 @@ import android.widget.ImageView
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
-import retrofit2.Response
-import retrofit2.http.GET
-import kotlinx.serialization.Serializable
+import com.example.mobapp.models.Character
 
-@Serializable
-data class Character(
-    val id: Int,
-    val name: String,
-    val status: String,
-    val species: String,
-    val location: Location,
-    val image: String
-)
+class CharacterAdapter : RecyclerView.Adapter<CharacterAdapter.ViewHolder>() {
 
-@Serializable
-data class Location(
-    val name: String
-)
+    private var characters: List<Character> = emptyList()
 
-@Serializable
-data class CharacterResponse(
-    val results: List<Character>
-)
-
-class CharacterAdapter(private val characters: List<Character>) :
-    RecyclerView.Adapter<CharacterAdapter.ViewHolder>() {
+    fun updateCharacters(newCharacters: List<Character>) {
+        this.characters = newCharacters
+        notifyDataSetChanged()
+    }
 
     class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
         val name: TextView = view.findViewById(R.id.tv_character_name)

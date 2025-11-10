@@ -24,7 +24,7 @@
             app:destination="@id/signUpFragment" />
         <argument
             android:name="user"
-            app:argType="com.example.mobapp.User"
+            app:argType="com.example.mobapp.models.User"
             app:nullable="true"
             android:defaultValue="@null" />
     </fragment>
