@@ -6,6 +6,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.activity.OnBackPressedCallback
+import androidx.appcompat.app.AppCompatActivity
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
@@ -27,9 +28,14 @@ class HomeFragment : Fragment() {
     private lateinit var characterAdapter: CharacterAdapter
     private val allCharacters = mutableListOf<Character>()
 
+    private val allCharactersForBackup = mutableListOf<Character>()
+
+
     private var currentPage = 1
     private var isLoading = false
     private var isLastPage = false
+
+
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -42,6 +48,12 @@ class HomeFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+
+        (activity as? AppCompatActivity)?.setSupportActionBar(binding.toolbar)
+
+        binding.toolbar.setNavigationOnClickListener {
+            findNavController().navigate(R.id.action_home_to_settings)
+        }
 
         setupRecyclerView()
         loadNextPage()
@@ -99,6 +111,7 @@ class HomeFragment : Fragment() {
                         isLastPage = true
                     } else {
                         allCharacters.addAll(newCharacters)
+                        allCharactersForBackup.addAll(newCharacters)
                         characterAdapter.updateCharacters(ArrayList(allCharacters))
                         currentPage++
                     }
@@ -130,4 +143,7 @@ class HomeFragment : Fragment() {
         _binding = null
         binding.recyclerViewCharacters.clearOnScrollListeners()
     }
+
+    fun getLoadedCharacters(): List<Character> = allCharactersForBackup
+
 }
