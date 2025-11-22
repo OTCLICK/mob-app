@@ -27,15 +27,15 @@ class HomeFragment : Fragment() {
 
     private lateinit var characterAdapter: CharacterAdapter
     private val allCharacters = mutableListOf<Character>()
-
     private val allCharactersForBackup = mutableListOf<Character>()
-
 
     private var currentPage = 1
     private var isLoading = false
     private var isLastPage = false
 
-
+    companion object {
+        var cachedCharacters: List<Character> = emptyList()
+    }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -50,14 +50,12 @@ class HomeFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
 
         (activity as? AppCompatActivity)?.setSupportActionBar(binding.toolbar)
-
         binding.toolbar.setNavigationOnClickListener {
             findNavController().navigate(R.id.action_home_to_settings)
         }
 
         setupRecyclerView()
         loadNextPage()
-
         setupBackPressHandler()
         setupScrollListener()
     }
@@ -114,6 +112,8 @@ class HomeFragment : Fragment() {
                         allCharactersForBackup.addAll(newCharacters)
                         characterAdapter.updateCharacters(ArrayList(allCharacters))
                         currentPage++
+
+                        cachedCharacters = allCharactersForBackup.toList()
                     }
                 } else {
                     showError("Ошибка сервера: ${response.code()}")
@@ -139,11 +139,8 @@ class HomeFragment : Fragment() {
     }
 
     override fun onDestroyView() {
-        super.onDestroyView()
-        _binding = null
         binding.recyclerViewCharacters.clearOnScrollListeners()
+        _binding = null
+        super.onDestroyView()
     }
-
-    fun getLoadedCharacters(): List<Character> = allCharactersForBackup
-
 }

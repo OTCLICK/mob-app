@@ -51,4 +51,15 @@ class BackupManager(private val context: Context) {
     fun internalBackupExists(fileName: String): Boolean {
         return getInternalBackupFile(fileName).exists()
     }
+
+    fun clearInternalStorage() {
+        val internalDir = File(context.filesDir, "")
+        if (internalDir.exists() && internalDir.isDirectory) {
+            internalDir.listFiles()?.forEach { file ->
+                if (file.name.startsWith("backup_") && file.name.endsWith(".txt")) {
+                    file.delete()
+                }
+            }
+        }
+    }
 }

@@ -1,5 +1,6 @@
 package com.example.mobapp.ui.fragments
 
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -16,6 +17,7 @@ import androidx.navigation.fragment.findNavController
 import com.example.mobapp.R
 import com.example.mobapp.data.BackupManager
 import com.example.mobapp.data.SettingsRepository
+import com.example.mobapp.data.SharedPrefsRepository
 import com.example.mobapp.databinding.FragmentSettingsBinding
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -27,6 +29,7 @@ class SettingsFragment : Fragment() {
 
     private lateinit var settingsRepo: SettingsRepository
     private lateinit var backupManager: BackupManager
+    private lateinit var sharedPrefsRepo: SharedPrefsRepository
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -42,6 +45,7 @@ class SettingsFragment : Fragment() {
 
         settingsRepo = SettingsRepository(requireContext())
         backupManager = BackupManager(requireContext())
+        sharedPrefsRepo = SharedPrefsRepository(requireContext())
 
         binding.toolbar.setNavigationOnClickListener {
             findNavController().popBackStack()
@@ -50,6 +54,8 @@ class SettingsFragment : Fragment() {
         setupThemeToggle()
         setupNotificationsSwitch()
         setupBackupFileNameInput()
+        setupEmailInput()
+        setupFontSizeInput()
 
         setupBackupButtons()
 
@@ -57,6 +63,9 @@ class SettingsFragment : Fragment() {
             val fileName = settingsRepo.backupFileNameFlow.first()
             updateBackupStatus(fileName)
         }
+
+        binding.etUserEmail.setText(sharedPrefsRepo.getEmail() ?: "")
+        binding.etFontSize.setText(sharedPrefsRepo.getFontSize().toString())
     }
 
     private fun setupThemeToggle() {
@@ -111,20 +120,32 @@ class SettingsFragment : Fragment() {
         }
     }
 
+    private fun setupEmailInput() {
+        binding.etUserEmail.setOnFocusChangeListener { _, hasFocus ->
+            if (!hasFocus) {
+                val email = binding.etUserEmail.text.toString().trim()
+                sharedPrefsRepo.setEmail(email)
+            }
+        }
+    }
+
+    private fun setupFontSizeInput() {
+        binding.etFontSize.setOnFocusChangeListener { _, hasFocus ->
+            if (!hasFocus) {
+                val input = binding.etFontSize.text.toString().trim()
+                val size = input.toIntOrNull() ?: 14
+                sharedPrefsRepo.setFontSize(size)
+            }
+        }
+    }
+
     private fun saveBackupFileName() {
         val name = binding.etBackupFilename.text.toString().trim()
-        if (name.isNotEmpty() && name.endsWith(".txt")) {
-            lifecycleScope.launch {
-                settingsRepo.setBackupFileName(name)
-                updateBackupStatus(name)
-            }
-        } else {
-            val corrected = if (name.isEmpty()) "backup_25.txt" else "$name.txt"
-            binding.etBackupFilename.setText(corrected)
-            lifecycleScope.launch {
-                settingsRepo.setBackupFileName(corrected)
-                updateBackupStatus(corrected)
-            }
+        val corrected = if (name.isEmpty()) "backup_25.txt" else if (name.endsWith(".txt")) name else "$name.txt"
+        binding.etBackupFilename.setText(corrected)
+        lifecycleScope.launch {
+            settingsRepo.setBackupFileName(corrected)
+            updateBackupStatus(corrected)
         }
     }
 
@@ -149,7 +170,7 @@ class SettingsFragment : Fragment() {
                 it is com.example.mobapp.ui.fragments.HomeFragment
             } as? com.example.mobapp.ui.fragments.HomeFragment
 
-            val characters = homeFragment?.getLoadedCharacters() ?: emptyList()
+            val characters = HomeFragment.cachedCharacters
             if (characters.isEmpty()) {
                 Toast.makeText(requireContext(), "Нет загруженных персонажей для резервной копии", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
@@ -158,6 +179,7 @@ class SettingsFragment : Fragment() {
             lifecycleScope.launch {
                 val fileName = binding.etBackupFilename.text.toString().trim()
                 backupManager.createBackup(characters, fileName)
+                sharedPrefsRepo.setLastBackupTime(System.currentTimeMillis())
                 updateBackupStatus(fileName)
                 Toast.makeText(requireContext(), "Резервная копия создана", Toast.LENGTH_SHORT).show()
             }
