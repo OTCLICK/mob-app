@@ -11,10 +11,10 @@ import com.example.mobapp.models.Character
 
 class CharacterAdapter : RecyclerView.Adapter<CharacterAdapter.ViewHolder>() {
 
-    private var characters: List<Character> = emptyList()
-
-    fun updateCharacters(newCharacters: List<Character>) {
-        this.characters = newCharacters
+    private var characters: MutableList<Character> = mutableListOf()
+    fun updateCharacters(list: List<Character>) {
+        characters.clear()
+        characters.addAll(list)
         notifyDataSetChanged()
     }
 

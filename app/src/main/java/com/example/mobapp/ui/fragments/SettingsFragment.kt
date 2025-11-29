@@ -1,6 +1,5 @@
 package com.example.mobapp.ui.fragments
 
-import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -18,9 +17,11 @@ import com.example.mobapp.R
 import com.example.mobapp.data.BackupManager
 import com.example.mobapp.data.SettingsRepository
 import com.example.mobapp.data.SharedPrefsRepository
+import com.example.mobapp.data.local.AppDatabase
 import com.example.mobapp.databinding.FragmentSettingsBinding
-import kotlinx.coroutines.flow.first
+import com.example.mobapp.models.Character
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
 
 class SettingsFragment : Fragment() {
 
@@ -56,7 +57,6 @@ class SettingsFragment : Fragment() {
         setupBackupFileNameInput()
         setupEmailInput()
         setupFontSizeInput()
-
         setupBackupButtons()
 
         lifecycleScope.launch {
@@ -114,9 +114,7 @@ class SettingsFragment : Fragment() {
         }
 
         binding.etBackupFilename.setOnFocusChangeListener { _, hasFocus ->
-            if (!hasFocus) {
-                saveBackupFileName()
-            }
+            if (!hasFocus) saveBackupFileName()
         }
     }
 
@@ -165,18 +163,31 @@ class SettingsFragment : Fragment() {
                 }
             }
 
-            val navHost = parentFragmentManager.findFragmentById(R.id.nav_host_fragment)
-            val homeFragment = navHost?.childFragmentManager?.fragments?.find {
-                it is com.example.mobapp.ui.fragments.HomeFragment
-            } as? com.example.mobapp.ui.fragments.HomeFragment
-
-            val characters = HomeFragment.cachedCharacters
-            if (characters.isEmpty()) {
-                Toast.makeText(requireContext(), "Нет загруженных персонажей для резервной копии", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-
             lifecycleScope.launch {
+                val db = AppDatabase.getInstance(requireContext())
+                val entities = db.characterDao().getAllCharactersList()
+
+                if (entities.isEmpty()) {
+                    Toast.makeText(
+                        requireContext(),
+                        "Нет загруженных персонажей для резервной копии",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    return@launch
+                }
+
+                // Преобразуем в модели
+                val characters: List<Character> = entities.map {
+                    Character(
+                        id = it.id,
+                        name = it.name,
+                        status = it.status,
+                        species = it.species,
+                        location = com.example.mobapp.models.Location(it.locationName),
+                        image = it.image
+                    )
+                }
+
                 val fileName = binding.etBackupFilename.text.toString().trim()
                 backupManager.createBackup(characters, fileName)
                 sharedPrefsRepo.setLastBackupTime(System.currentTimeMillis())

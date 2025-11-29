@@ -1,19 +1,24 @@
 package com.example.mobapp.network
 
 import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFactory
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
-import okhttp3.MediaType
+import okhttp3.MediaType.Companion.toMediaType
 import retrofit2.Retrofit
 
+@OptIn(ExperimentalSerializationApi::class)
 object RetrofitClient {
     private const val BASE_URL = "https://rickandmortyapi.com/api/"
 
     private val json = Json { ignoreUnknownKeys = true }
 
+    private val contentType = "application/json".toMediaType()
+
     private val retrofit by lazy {
         Retrofit.Builder()
             .baseUrl(BASE_URL)
-            .addConverterFactory(json.asConverterFactory(MediaType.parse("application/json")!!))            .build()
+            .addConverterFactory(json.asConverterFactory(contentType))
+            .build()
     }
 
     val api: RickAndMortyApi by lazy {

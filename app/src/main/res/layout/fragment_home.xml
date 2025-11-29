@@ -18,6 +18,14 @@
         app:strokeWidth="1dp"
         app:strokeColor="@color/md_theme_outline" />
 
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btn_clear_database"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_margin="16dp"
+        android:text="Очистить базу"
+        style="?attr/materialButtonOutlinedStyle" />
+
     <ProgressBar
         android:id="@+id/progressBar"
         android:layout_width="wrap_content"
